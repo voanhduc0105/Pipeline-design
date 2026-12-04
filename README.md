@@ -7,22 +7,6 @@
 ## Pipeline Architecture
 - Please refer to the "CI_workflow_plan.drawio.png"
 
-## Decision rationable
-- Why lint and test run at the same time?
-    - Neither jobs needs other results, so to reduce time, we allow lint and test to run at the same time, which saves huge amount of time.
-    Build, however, requires both lint and test to be finished running. If either fails, the build step
-    will not run, hence it is run AFTER both lint and test. The same is for deploy.
-- Why do we cache?
-    - Everytime we intall node, we have to go over the process of installing over and over again. If we already have some dependencies, in
-    this case, npm, we do not want to reinstall it, as it is redundant and will cost more time, espcially when it is reinstalled multiple
-    times within a workflow. To save time, we cache.
-- Concurrency?
-    - Concurrency is something Github use to decide what to do if a new run is made while the old one is still running. 
-    Here, I use the group and cancel-in-progress tags. Group makes it so that runs with the same label cancel eachother out.
-    we assign it ci-${{github.ref}} value so that pull requests make by different people does not cancel each other out.
-    The cancel-in-progress tag does what it say: cancel whatever is in progress. We only want this to happen during pull request, hence the value.
-- 
-
 ## Decisions rationable
 
 ### Parallelism
@@ -43,4 +27,21 @@ I also added something called concurrency. It is something Github use to decide 
 If lint, test or build fails, every job that depends on it is skipped, so nothing is built or deployed from broken code. The PR will show a red check and will not merge under certain scenarios.
 
 ### Deployment
-Deploy only runs on a push to `main`, and uses the `production` environment, which pauses for manual approval from required reviewers. Secrets would be stored as environment secrets on `production`, so PR runs can't read them. The demo needs none because the deploy is simulated. Approval is worth the delay for production, while a future staging environment could deploy automatically.
+We can deploy runs on pushes to main inside an environment (here i call it production), which, if enforced in settings, requires manual approval from required reviewers. Secrets would be stored in the same requirement, so it cannot be read. In this project, it is not necessary to make the deployment require manual approval since the deployment process only echoes, but in normal scenarios, approval is considered based on the results from the deployment, reject if failed and approval otherwise (also depends on the organization itself too. The approval is human made after all)
+
+## Scenarios
+
+### Tests now take 15 minutes. How would you reduce pipeline time?
+Split the test in multiple parts, allowing them to run at the same time, which should cut down on time. If it is needed, we can make some jobs depend on others.
+
+### The team adds a staging environment. How would the deployment flow change?
+After a merge to main, the pipeline deploys the staging environment, which needs manual approval after deployment (if specified in settings > environment)
+
+### A developer pushes several commits quickly. Should all pipeline runs execute?
+No, since only the latest commit matters. Github however just runs all of the commits, wasting time. So it is needed to put concurrency to state when to cancel pipelines when a new one is requested
+
+### Dependency installation is repeated in several jobs. Is there a better approach?
+Cache already existing dependencies, so reused contents won't be download again
+
+### A deployment fails halfway through. How would you reduce the risk of a broken environment?
+Either rollback if fail or deploy on a unique version
