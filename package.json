@@ -2,16 +2,23 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "husky": "^9.1.7"
+    "eslint": "^10.16.0",
+    "husky": "^9.1.7",
+    "jest": "^30.5.2",
+    "prettier": "^3.10.2"
   },
   "name": "pipeline-design",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "prepare": "husky"
+    "prepare": "husky",
+    "lint": "eslint src",
+    "format:check": "prettier --check src",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "build": "echo \"build step\""
   },
+  
   "keywords": [],
   "type": "module"
 }
